@@ -1,22 +1,41 @@
 
+# Dependencies
 node_modules
-dist
-tests/
-dist-tests/
 
+# Build output
+dist
+
+# Testing
+tests
+coverage
+jest.config.*
+tsconfig.jest.json
+
+# Environment variables
 .env
 .env.*
 !.env.example
 
+# Credentials
+*.pem
+*.key
+.aws
+
+# Git
 .git
 .gitignore
 
-coverage/
+# Logs
 logs
 *.log
-
 npm-debug.log*
-.DS_Store
 
+# Docker
 Dockerfile*
 docker-compose*
+compose.yaml
+compose.yml
+
+# Miscellaneous
+.DS_Store
+*.tsbuildinfo

@@ -11,7 +11,7 @@ import {
 import toast from "react-hot-toast";
 
 import api from "@/lib/axios";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -25,56 +25,94 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@/components/ui/alert";
+
 import { cn } from "@/lib/utils";
 import ProductForm from "@/components/admin/ProductForm";
-import {
+
+import type {
   Product,
   ProductFormData,
 } from "@/types/product.types";
 
 export default function EditProductPage() {
-  const params = useParams();
-  const id = params.id as string;
+  const params = useParams<{ id: string }>();
 
+  return (
+    <EditProductContent
+      key={params.id}
+      id={params.id}
+    />
+  );
+}
+
+interface EditProductContentProps {
+  id: string;
+}
+
+function EditProductContent({
+  id,
+}: EditProductContentProps) {
   const [loading, setLoading] = useState(true);
+
   const [productData, setProductData] =
     useState<ProductFormData | null>(null);
 
+  // Fetch the selected product
   useEffect(() => {
-    fetchProduct();
+    const controller = new AbortController();
+
+    const fetchProduct = async () => {
+      try {
+        const res = await api.get<{ data: Product }>(
+          `/admin/products/${id}`,
+          {
+            signal: controller.signal,
+          }
+        );
+
+        if (controller.signal.aborted) return;
+
+        const product = res.data.data;
+
+        setProductData({
+          name: product.name,
+          description: product.description || "",
+          price: Number(product.price),
+          stock: product.stock,
+          categoryId: product.categoryId,
+          images: product.images || [],
+        });
+      } catch (error) {
+        if (controller.signal.aborted) return;
+
+        console.error(error);
+        toast.error("Failed to load product");
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void fetchProduct();
+
+    return () => {
+      controller.abort();
+    };
   }, [id]);
-
-  async function fetchProduct() {
-    try {
-      const res = await api.get(`/admin/products/${id}`);
-      const product: Product = res.data.data;
-
-      setProductData({
-        name: product.name,
-        description: product.description || "",
-        price: Number(product.price),
-        stock: product.stock,
-        categoryId: product.categoryId,
-        images: product.images || [],
-      });
-    } catch (error) {
-      console.error(error);
-      toast.error("Failed to load product");
-    } finally {
-      setLoading(false);
-    }
-  }
 
   // Loading skeleton
   if (loading) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-10 md:px-6">
         <Skeleton className="mb-6 h-8 w-40" />
+
         <Card>
           <CardHeader>
             <Skeleton className="h-7 w-48" />
             <Skeleton className="h-4 w-72" />
           </CardHeader>
+
           <CardContent className="space-y-4">
             <Skeleton className="h-10 w-full" />
             <Skeleton className="h-10 w-full" />
@@ -90,9 +128,16 @@ export default function EditProductPage() {
   if (!productData) {
     return (
       <div className="mx-auto flex max-w-4xl flex-col items-center gap-6 px-4 py-20">
-        <Alert variant="destructive" className="max-w-md">
+        <Alert
+          variant="destructive"
+          className="max-w-md"
+        >
           <AlertCircle className="size-4" />
-          <AlertTitle>Product not found</AlertTitle>
+
+          <AlertTitle>
+            Product not found
+          </AlertTitle>
+
           <AlertDescription>
             The product you are trying to edit does not exist
             or could not be loaded.
@@ -133,10 +178,12 @@ export default function EditProductPage() {
             <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10">
               <Package className="size-5 text-primary" />
             </div>
+
             <div>
               <CardTitle className="text-2xl">
                 Edit Product
               </CardTitle>
+
               <CardDescription>
                 Update the details of this product
               </CardDescription>

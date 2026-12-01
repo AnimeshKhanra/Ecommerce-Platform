@@ -1,21 +1,39 @@
 
+# Dependencies
 node_modules
+
+# Build output
 .next
 out
 dist
 
+# Environment variables
 .env
 .env.*
 !.env.example
 
+# Credentials
+*.pem
+*.key
+.aws
+
+# Git
 .git
 .gitignore
 
+# Testing
 coverage
+
+# Logs
 *.log
 npm-debug.log*
 
+# Docker
 Dockerfile*
 docker-compose*
+compose.yaml
+compose.yml
 
+# Miscellaneous
 .DS_Store
+*.tsbuildinfo

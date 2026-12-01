@@ -1,58 +1,13 @@
-// "use client";
-
-// import { useEffect, useState } from "react";
-// import api from "@/lib/axios";
-// import { Order } from "@/types/order";
-// import AdminOrderTable from "@/components/orders/AdminOrderTable";
-// import EmptyState from "@/components/common/EmptyState";
-
-
-// export default function AdminOrdersPage() {
-//   const [orders, setOrders] = useState<Order[]>([]);
-
-//   const fetchOrders = async () => {
-//     const res = await api.get("/admin/orders");
-
-//     setOrders(res.data.data);
-//   };
-
-//   useEffect(() => {
-//     fetchOrders();
-//   }, []);
-
-
-// if (!orders.length) {
-//   return (
-//     <EmptyState
-//       title="No Orders"
-//       description="No customer orders found."
-//     />
-//   );
-// }
-
-
-//   return (
-//     <div className="max-w-7xl mx-auto p-6">
-//       <h1 className="text-3xl font-bold mb-6">
-//         Order Management
-//       </h1>
-
-//       <AdminOrderTable
-//         orders={orders}
-//         refreshOrders={fetchOrders}
-//       />
-//     </div>
-//   );
-// }
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { ClipboardList } from "lucide-react";
 import toast from "react-hot-toast";
 
 import api from "@/lib/axios";
-import { Order } from "@/types/order.types";
+import type { Order } from "@/types/order.types";
+
 import {
   Card,
   CardContent,
@@ -60,30 +15,69 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+
 import AdminOrderTable from "@/components/orders/AdminOrderTable";
 import EmptyState from "@/components/common/EmptyState";
 
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const fetchOrders = async () => {
+  // Refresh orders after an order update
+  const fetchOrders = useCallback(async () => {
     try {
-      const res = await api.get("/admin/orders");
-      setOrders(res.data.data);
-    } catch (error) {
-      console.error(error);
-      toast.error("Failed to load orders");
-    } finally {
-      setLoading(false);
-    }
-  };
+      const res = await api.get<{ data: Order[] }>(
+        "/admin/orders"
+      );
 
+      setOrders(res.data.data);
+      setError(null);
+    } catch (error) {
+      console.error("Failed to refresh orders:", error);
+      toast.error("Failed to refresh orders");
+    }
+  }, []);
+
+  // Initial order fetching
   useEffect(() => {
-    fetchOrders();
+    const controller = new AbortController();
+
+    const loadOrders = async () => {
+      try {
+        const res = await api.get<{ data: Order[] }>(
+          "/admin/orders",
+          {
+            signal: controller.signal,
+          }
+        );
+
+        if (!controller.signal.aborted) {
+          setOrders(res.data.data);
+        }
+      } catch (error) {
+        if (controller.signal.aborted) return;
+
+        console.error("Failed to load orders:", error);
+
+        setError("Failed to load customer orders.");
+        toast.error("Failed to load orders");
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void loadOrders();
+
+    return () => {
+      controller.abort();
+    };
   }, []);
 
   // Loading skeleton
@@ -91,11 +85,13 @@ export default function AdminOrdersPage() {
     return (
       <div className="mx-auto max-w-7xl px-4 py-10 md:px-6">
         <Skeleton className="mb-6 h-8 w-56" />
+
         <Card>
           <CardHeader>
             <Skeleton className="h-7 w-48" />
             <Skeleton className="h-4 w-64" />
           </CardHeader>
+
           <CardContent className="space-y-3">
             <Skeleton className="h-10 w-full" />
             <Skeleton className="h-10 w-full" />
@@ -104,6 +100,20 @@ export default function AdminOrdersPage() {
             <Skeleton className="h-10 w-full" />
           </CardContent>
         </Card>
+      </div>
+    );
+  }
+
+  // Error state
+  if (error) {
+    return (
+      <div className="mx-auto max-w-7xl px-4 py-10 md:px-6">
+        <div
+          role="alert"
+          className="rounded-lg border border-red-300 bg-red-50 p-5 text-red-600"
+        >
+          {error}
+        </div>
       </div>
     );
   }
@@ -126,12 +136,17 @@ export default function AdminOrdersPage() {
             <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10">
               <ClipboardList className="size-5 text-primary" />
             </div>
+
             <div>
-              <CardTitle className="text-2xl">Order Management</CardTitle>
+              <CardTitle className="text-2xl">
+                Order Management
+              </CardTitle>
+
               <CardDescription>
                 View and manage customer orders
               </CardDescription>
             </div>
+
             <Badge variant="secondary" className="ml-1">
               {orders.length}
             </Badge>

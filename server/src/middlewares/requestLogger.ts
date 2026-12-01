@@ -1,15 +1,19 @@
-import { Request, Response, NextFunction } from "express";
+import type {
+  Request,
+  Response,
+  NextFunction,
+} from "express";
+
 import { logger } from "../config/logger";
 
 export const requestLogger = (
   req: Request,
-  res: Response,
+  _res: Response,
   next: NextFunction
 ) => {
-  logger.info({
+  logger.debug("Incoming HTTP request", {
     method: req.method,
-    url: req.originalUrl,
-    ip: req.ip,
+    path: req.path,
   });
 
   next();

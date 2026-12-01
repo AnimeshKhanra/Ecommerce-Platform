@@ -12,7 +12,7 @@ import {
   updateCartItemApi,
   clearCartApi,
 } from '@/lib/cartApi';
-import type { CartItem, CartProduct, SyncCartItem } from '@/types/cart.types';
+import type { CartItem, CartProduct } from '@/types/cart.types';
 import { useAuthStore } from './auth.store';
 import axios from 'axios';
 

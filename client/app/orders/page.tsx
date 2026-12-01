@@ -1,34 +1,87 @@
-'use client';
 
-import { useEffect, useState } from 'react';
-import toast from 'react-hot-toast';
+"use client";
 
-import api from '@/lib/axios';
-import { Order } from '@/types/order.types';
-import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
-import OrderCard from '@/components/orders/OrderCard';
-import EmptyState from '@/components/common/EmptyState';
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import axios from "axios";
+
+import api from "@/lib/axios";
+
+import type { Order } from "@/types/order.types";
+
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+
+import OrderCard from "@/components/orders/OrderCard";
+import EmptyState from "@/components/common/EmptyState";
+import ProtectedRoute from "@/components/auth/ProtectedRoute";
+import { useAuthStore } from "@/store/auth.store";
 
 export default function OrdersPage() {
+  return (
+    <ProtectedRoute>
+      <OrdersContent />
+    </ProtectedRoute>
+  );
+}
+
+function OrdersContent() {
+  const router = useRouter();
+
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchOrders();
-  }, []);
+  const [error, setError] =
+    useState<string | null>(null);
 
-  const fetchOrders = async () => {
-    try {
-      const res = await api.get('/orders');
-      setOrders(res.data.data);
-    } catch (error) {
-      console.error('Failed to fetch orders:', error);
-      toast.error('Failed to load orders');
-    } finally {
-      setLoading(false);
-    }
-  };
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const fetchOrders = async () => {
+      try {
+        const res = await api.get<{
+          data: Order[];
+        }>("/orders", {
+          signal: controller.signal,
+        });
+
+        if (!controller.signal.aborted) {
+          setOrders(res.data.data);
+        }
+      } catch (error: unknown) {
+        if (
+          controller.signal.aborted ||
+          axios.isCancel(error)
+        ) {
+          return;
+        }
+
+        // Invalid or expired authentication
+        if (
+          axios.isAxiosError(error) &&
+          error.response?.status === 401
+        ) {
+          useAuthStore.getState().clearSession();
+          router.replace("/login?redirect=/orders");
+          return;
+        }
+
+        setError(
+          "Failed to load your order history."
+        );
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void fetchOrders();
+
+    return () => {
+      controller.abort();
+    };
+  }, [router]);
 
   // Loading skeleton
   if (loading) {
@@ -36,6 +89,7 @@ export default function OrdersPage() {
       <div className="mx-auto max-w-4xl space-y-6 px-4 py-10 md:px-6">
         <div className="flex items-center gap-3">
           <Skeleton className="size-10 rounded-lg" />
+
           <div className="space-y-2">
             <Skeleton className="h-8 w-48" />
             <Skeleton className="h-4 w-64" />
@@ -44,14 +98,31 @@ export default function OrdersPage() {
 
         <div className="space-y-4">
           {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-32 w-full" />
+            <Skeleton
+              key={i}
+              className="h-32 w-full"
+            />
           ))}
         </div>
       </div>
     );
   }
 
-  // No orders yet
+  // Request failure
+  if (error) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-10">
+        <div
+          role="alert"
+          className="rounded-xl border border-red-300 bg-red-50 p-4 text-red-600"
+        >
+          {error}
+        </div>
+      </div>
+    );
+  }
+
+  // No orders
   if (!orders.length) {
     return (
       <EmptyState
@@ -72,11 +143,15 @@ export default function OrdersPage() {
             <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
               Order History
             </h1>
+
             <Badge variant="secondary">
-              {orders.length}{' '}
-              {orders.length === 1 ? 'order' : 'orders'}
+              {orders.length}{" "}
+              {orders.length === 1
+                ? "order"
+                : "orders"}
             </Badge>
           </div>
+
           <p className="text-sm text-muted-foreground">
             Track and review your past purchases
           </p>
@@ -86,7 +161,10 @@ export default function OrdersPage() {
       {/* Orders */}
       <div className="space-y-4">
         {orders.map((order) => (
-          <OrderCard key={order.id} order={order} />
+          <OrderCard
+            key={order.id}
+            order={order}
+          />
         ))}
       </div>
     </div>

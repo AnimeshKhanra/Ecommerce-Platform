@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Plus, Package } from "lucide-react";
 import toast from "react-hot-toast";
 
-import api from "@/lib/axios";
-import { Product } from "@/types/product.types";
-import { Button, buttonVariants } from "@/components/ui/button";
+import type { Product } from "@/types/product.types";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -27,49 +26,68 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+
 import { cn } from "@/lib/utils";
 import ProductTable from "@/components/admin/ProductTable";
 import EmptyState from "@/components/common/EmptyState";
-import { adminProductsService } from "@/services/product.service";
+
 import {
-  getAllProducts,
+  adminProductsService,
   deleteProductService,
 } from "@/services/product.service";
 
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
-  const [productToDelete, setProductToDelete] = useState<string | null>(null);
+  const [productToDelete, setProductToDelete] =
+    useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Fetch products when the component mounts
+  useEffect(() => {
+    let isActive = true;
 
-  const fetchProducts = useCallback(async () => {
-    try {
-      setLoading(true);
-      const response = await adminProductsService();
-      setProducts(response.products);
-    } catch (error) {
-      console.error("Failed to fetch products:", error);
-      toast.error("Failed to load products");
-    } finally {
-      setLoading(false);
-    }
+    const fetchProducts = async () => {
+      try {
+        const response = await adminProductsService();
+
+        if (isActive) {
+          setProducts(response.products);
+        }
+      } catch (error) {
+        if (!isActive) return;
+
+        console.error("Failed to fetch products:", error);
+        toast.error("Failed to load products");
+      } finally {
+        if (isActive) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void fetchProducts();
+
+    return () => {
+      isActive = false;
+    };
   }, []);
 
-  useEffect(() => {
-    fetchProducts();
-  }, [fetchProducts]);
-
-
+  // Open delete confirmation dialog
   function handleDelete(id: string) {
-    setProductToDelete(id); // open confirmation dialog
+    setProductToDelete(id);
   }
 
+  // Delete selected product
   async function confirmDelete() {
     if (!productToDelete) return;
 
     try {
       await deleteProductService(productToDelete);
-      setProducts((prev) => prev.filter((p) => p.id !== productToDelete));
+
+      setProducts((prev) =>
+        prev.filter((p) => p.id !== productToDelete)
+      );
+
       toast.success("Product deleted");
     } catch (error) {
       console.error(error);
@@ -79,6 +97,7 @@ export default function AdminProductsPage() {
     }
   }
 
+  // Loading state
   if (loading) {
     return (
       <div className="max-w-7xl mx-auto px-6 py-10">
@@ -86,7 +105,8 @@ export default function AdminProductsPage() {
       </div>
     );
   }
-  
+
+  // Empty state
   if (!products.length) {
     return (
       <EmptyState
@@ -98,20 +118,6 @@ export default function AdminProductsPage() {
     );
   }
 
-  // if (products.length === 0) {
-  //   return (
-  //     <EmptyState
-  //       title="No products found"
-  //       description="Start by creating your first product."
-  //       action={
-  //         <Link href="/admin/products/create">
-  //           Add Product
-  //         </Link>
-  //       }
-  //     />
-  //   );
-  // }
-
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 md:px-6">
       <Card>
@@ -120,12 +126,17 @@ export default function AdminProductsPage() {
             <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10">
               <Package className="size-5 text-primary" />
             </div>
+
             <div>
-              <CardTitle className="text-2xl">Products</CardTitle>
+              <CardTitle className="text-2xl">
+                Products
+              </CardTitle>
+
               <CardDescription>
                 Manage your store inventory
               </CardDescription>
             </div>
+
             <Badge variant="secondary" className="ml-1">
               {products.length}
             </Badge>
@@ -153,18 +164,27 @@ export default function AdminProductsPage() {
       {/* Delete confirmation */}
       <AlertDialog
         open={!!productToDelete}
-        onOpenChange={(open) => !open && setProductToDelete(null)}
+        onOpenChange={(open) =>
+          !open && setProductToDelete(null)
+        }
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete product?</AlertDialogTitle>
+            <AlertDialogTitle>
+              Delete product?
+            </AlertDialogTitle>
+
             <AlertDialogDescription>
               This action cannot be undone. This will permanently remove
               the product from your store.
             </AlertDialogDescription>
           </AlertDialogHeader>
+
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>
+              Cancel
+            </AlertDialogCancel>
+
             <AlertDialogAction
               onClick={confirmDelete}
               className="bg-destructive text-white hover:bg-destructive/90"

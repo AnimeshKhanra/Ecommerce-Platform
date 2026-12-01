@@ -8,6 +8,7 @@ import {
     generateAccessToken,
     generateRefreshToken,
 } from '../utils/generateTokens';
+import type { CookieOptions } from "express";
 
 
 import bcrypt from 'bcryptjs';
@@ -15,6 +16,13 @@ import jwt from 'jsonwebtoken';
 import prisma from '../config/prisma';
 
 
+
+const authCookieOptions: CookieOptions = {
+  httpOnly: true,
+  secure: process.env.COOKIE_SECURE === "true",
+  sameSite: "lax",
+  path: "/",
+};
 
 
 const register = asyncHandler(async (req: Request, res: Response) => {
@@ -26,7 +34,7 @@ const register = asyncHandler(async (req: Request, res: Response) => {
     });
 
     if (existingUser) {
-        logger.warn(`Duplicate registration attempt: ${email}`);
+        logger.warn(`Duplicate registration attempt`);
         throw new ApiError(400, 'User already exists');
     }
 
@@ -47,7 +55,7 @@ const register = asyncHandler(async (req: Request, res: Response) => {
         }
     });
 
-    logger.info(`User registered: ${email}`);
+    logger.info(`Duplicate registration attempt`);
 
     // const { password: _, refreshToken, ...safeUser } = user;
 
@@ -66,15 +74,15 @@ const login = asyncHandler(async (req: Request, res: Response) => {
 
 
     if (!user) {
-        logger.warn(`Login failed (user not found): ${email}`);
-        throw new ApiError(404, 'User not found');
+        logger.warn("Authentication failed");
+        throw new ApiError(401, "Invalid credentials");
     }
 
     const isPasswordCorrect = await bcrypt.compare(password, user.password);
 
     if (!isPasswordCorrect) {
-        logger.warn(`Wrong password attempt: ${email}`);
-        throw new ApiError(400, 'Invalid credentials');
+        logger.warn("Authentication failed");
+        throw new ApiError(401, "Invalid credentials");
     }
 
     const accessToken = generateAccessToken({
@@ -113,18 +121,14 @@ const login = asyncHandler(async (req: Request, res: Response) => {
         60 * 60
     );
 
-    logger.info(`Login success: ${email}`);
+    logger.info(`Login successful`);
 
-    const options = {
-        httpOnly: true,
-        secure: true
-    }
 
 
     return res
         .status(200)
-        .cookie("accessToken", accessToken, options)
-        .cookie("refreshToken", refreshToken, options)
+        .cookie("accessToken", accessToken, authCookieOptions)
+        .cookie("refreshToken", refreshToken, authCookieOptions)
         .json(
             new ApiResponse(
                 200,
@@ -141,12 +145,46 @@ const refreshAccessToken = asyncHandler(async (req: Request, res: Response) => {
         throw new ApiError(401, 'Refresh token missing');
     }
 
-    const decoded = jwt.verify(
-        refreshToken, 
-        process.env.JWT_REFRESH_SECRET!
-    ) as {
-        id: string;
-    };
+
+    const refreshSecret = process.env.JWT_REFRESH_SECRET;
+
+    if (!refreshSecret) {
+        logger.error("JWT refresh secret is not configured");
+
+        throw new ApiError(
+            500,
+            "Authentication configuration error"
+        );
+    }
+
+    let decoded: string | jwt.JwtPayload;
+
+    try {
+        decoded = jwt.verify(
+            refreshToken,
+            refreshSecret,
+            {
+                algorithms: ["HS256"],
+            }
+        );
+    } catch {
+        throw new ApiError(
+            401,
+            "Invalid or expired refresh token"
+        );
+    }
+
+    if (
+        typeof decoded === "string" ||
+        typeof decoded.id !== "string" ||
+        !decoded.id
+    ) {
+        throw new ApiError(
+            401,
+            "Invalid refresh token"
+        );
+    }
+
 
     const user = await prisma.user.findUnique({
         where: {
@@ -164,7 +202,7 @@ const refreshAccessToken = asyncHandler(async (req: Request, res: Response) => {
         role: user.role,
     });
 
-    logger.info(`Access token refreshed: ${user.email}`);
+    logger.info(`Access token refreshed`);
 
     return res
         .status(200)
@@ -190,18 +228,20 @@ const logout = asyncHandler(async (req: Request, res: Response) => {
 
     await delCache(`session:${userId}`);
 
-    logger.info(`Logout success: ${userId}`);
+    logger.info(`Logout successful`);
 
     return res
         .status(200)
+        .clearCookie("accessToken", authCookieOptions)
+        .clearCookie("refreshToken", authCookieOptions)
         .json(new ApiResponse(200, {}, 'Logged out successfully'));
 });
 
 
 
-export { 
-    register, 
-    login, 
-    refreshAccessToken, 
+export {
+    register,
+    login,
+    refreshAccessToken,
     logout
 };

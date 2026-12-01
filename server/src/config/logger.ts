@@ -1,30 +1,95 @@
-import winston from 'winston';
+import winston from "winston";
 
-const { combine, timestamp, errors, json, colorize, printf, simple } = winston.format;
+const {
+  combine,
+  timestamp,
+  errors,
+  json,
+  colorize,
+  printf,
+  splat,
+} = winston.format;
 
-// Format used for file transports (no color, JSON)
-const fileFormat = combine(
+const isProduction =
+  process.env.NODE_ENV === "production";
+
+// Structured JSON format
+const jsonFormat = combine(
   timestamp(),
   errors({ stack: true }),
-  json(),
+  splat(),
+  json()
 );
 
-// Format used for console (colorized, human-readable)
-const consoleFormat = combine(
+// Human-readable development format
+const developmentFormat = combine(
   timestamp(),
   errors({ stack: true }),
+  splat(),
   colorize(),
-  printf(({ level, message, timestamp, stack }) => {
-    return `{ ${timestamp} | ${level}: | ${stack || message} }`;
-  }),
+
+  printf(
+    ({
+      level,
+      message,
+      timestamp,
+      stack,
+      ...metadata
+    }) => {
+      const extra =
+        Object.keys(metadata).length > 0
+          ? ` ${JSON.stringify(metadata)}`
+          : "";
+
+      return `[${timestamp}] ${level}: ${
+        stack || message
+      }${extra}`;
+    }
+  )
 );
+
+const transports: winston.transport[] = [
+  new winston.transports.Console({
+    format: isProduction
+      ? jsonFormat
+      : developmentFormat,
+
+    stderrLevels: ["error"],
+  }),
+];
+
+// Local file logging only outside production
+if (!isProduction) {
+  transports.push(
+    new winston.transports.File({
+      filename: "logs/error.log",
+      level: "error",
+      format: jsonFormat,
+      maxsize: 5 * 1024 * 1024,
+      maxFiles: 3,
+    }),
+
+    new winston.transports.File({
+      filename: "logs/combined.log",
+      format: jsonFormat,
+      maxsize: 5 * 1024 * 1024,
+      maxFiles: 3,
+    })
+  );
+}
 
 export const logger = winston.createLogger({
-  level: 'info',
-  format: fileFormat, // default format, used by transports that don't override it
-  transports: [
-    new winston.transports.Console({ format: consoleFormat }),
-    new winston.transports.File({ filename: 'logs/error.log', level: 'error' }),
-    new winston.transports.File({ filename: 'logs/combined.log' }),
-  ],
+  level:
+    process.env.LOG_LEVEL ||
+    (isProduction ? "info" : "debug"),
+
+  defaultMeta: {
+    service: "ecommerce-backend",
+    environment:
+      process.env.NODE_ENV || "development",
+  },
+
+  format: jsonFormat,
+
+  transports,
 });

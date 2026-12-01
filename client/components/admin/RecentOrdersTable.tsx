@@ -1,34 +1,50 @@
-export default function RecentOrdersTable({ orders }: { orders: any[] }) {
-    return (
-        <div className="bg-white rounded-xl shadow p-5">
-            <h2 className="font-bold text-lg mb-4">Recent Orders</h2>
+import type { RecentOrder } from '@/types/admin';
 
-            <table className="w-full">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>User</th>
-                        <th>Total</th>
-                        <th>Status</th>
-                    </tr>
-                </thead>
+interface RecentOrdersTableProps {
+  orders: RecentOrder[];
+}
 
-                <tbody>
-                    {orders?.map((order) => (
-                        // <tr key={order.id}>
-                        <tr key={order?.id}>
-                            {/* <td>{order?.id?.slice(0, 8)}</td> */}
-                            <td>{order?.id ? order.id.slice(0, 8) : 'N/A'}</td>
+export default function RecentOrdersTable({
+  orders,
+}: RecentOrdersTableProps) {
+  return (
+    <div className="bg-white rounded-xl shadow p-5">
+      <h2 className="font-bold text-lg mb-4">
+        Recent Orders
+      </h2>
 
-                            <td>{order?.user?.name || 'Unknown User'}</td>
+      <table className="w-full">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>User</th>
+            <th>Total</th>
+            <th>Status</th>
+          </tr>
+        </thead>
 
-                            <td>₹{ order?.totalAmount || 0 }</td>
+        <tbody>
+          {orders.map((order) => (
+            <tr key={order.id}>
+              <td>
+                {order.id ? order.id.slice(0, 8) : 'N/A'}
+              </td>
 
-                            <td>{order?.status || 'UNKNOWN'}</td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-        </div>
-    );
+              <td>
+                {order.user?.name || 'Unknown User'}
+              </td>
+
+              <td>
+                ₹{order.totalAmount ?? 0}
+              </td>
+
+              <td>
+                {order.status || 'UNKNOWN'}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }

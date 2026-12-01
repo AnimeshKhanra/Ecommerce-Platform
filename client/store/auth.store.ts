@@ -9,6 +9,8 @@ interface AuthState {
   loading: boolean;
 
   setToken: (token: string) => void;
+  clearSession: () => void;
+
   login: (data: LoginPayload) => Promise<void>;
   register: (data: RegisterPayload) => Promise<void>;
   logout: () => Promise<void>;
@@ -23,6 +25,13 @@ export const useAuthStore = create<AuthState>()(
 
       setToken: (token) => {
         set({ token });
+      },
+
+      clearSession: () => {
+        set({
+          storeUser: null,
+          token: null,
+        });
       },
 
       login: async (data) => {
@@ -62,7 +71,8 @@ export const useAuthStore = create<AuthState>()(
           storeUser: null,
           token: null,
         });
-      },
+      }
+
     }),
     {
       name: 'auth-storage',

@@ -22,6 +22,7 @@ export default function PrivacyPolicyPage() {
           <h2 className="mb-3 text-xl font-semibold">
             1. Information We Collect
           </h2>
+
           <p className="leading-7 text-gray-600">
             We may collect information such as your name,
             email address, phone number, shipping address,
@@ -36,6 +37,7 @@ export default function PrivacyPolicyPage() {
           <h2 className="mb-3 text-xl font-semibold">
             2. How We Use Your Information
           </h2>
+
           <ul className="list-disc space-y-2 pl-6 text-gray-600">
             <li>To process and deliver your orders.</li>
             <li>To manage your account and shopping cart.</li>
@@ -50,10 +52,11 @@ export default function PrivacyPolicyPage() {
           <h2 className="mb-3 text-xl font-semibold">
             3. Payments
           </h2>
+
           <p className="leading-7 text-gray-600">
             Payments may be processed by third-party
             payment providers. Payment information is
-            handled according to the provider's applicable
+            handled according to the provider&apos;s applicable
             privacy and security practices. We do not
             intentionally store complete payment card
             details on our own servers.
@@ -64,6 +67,7 @@ export default function PrivacyPolicyPage() {
           <h2 className="mb-3 text-xl font-semibold">
             4. Sharing of Information
           </h2>
+
           <p className="leading-7 text-gray-600">
             We may share necessary information with
             delivery partners, payment providers, hosting
@@ -79,6 +83,7 @@ export default function PrivacyPolicyPage() {
           <h2 className="mb-3 text-xl font-semibold">
             5. Data Security and Retention
           </h2>
+
           <p className="leading-7 text-gray-600">
             We use reasonable technical and organizational
             measures to protect personal information.
@@ -93,6 +98,7 @@ export default function PrivacyPolicyPage() {
           <h2 className="mb-3 text-xl font-semibold">
             6. Cookies and Similar Technologies
           </h2>
+
           <p className="leading-7 text-gray-600">
             Our website may use cookies or similar
             technologies to maintain sessions, support
@@ -108,6 +114,7 @@ export default function PrivacyPolicyPage() {
           <h2 className="mb-3 text-xl font-semibold">
             7. Your Privacy Rights
           </h2>
+
           <p className="leading-7 text-gray-600">
             Depending on applicable law, you may have
             rights to request access to, correction of,
@@ -121,6 +128,7 @@ export default function PrivacyPolicyPage() {
           <h2 className="mb-3 text-xl font-semibold">
             8. Contact Us
           </h2>
+
           <p className="leading-7 text-gray-600">
             If you have questions about this Privacy Policy
             or how we handle your information, contact us

@@ -12,8 +12,9 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "**",
-        // hostname: "images.unsplash.com",
+        hostname: "d2mt97zo9rcvsr.cloudfront.net",
+        port: "",
+        pathname: "/products/**",
       },
     ],
   },
