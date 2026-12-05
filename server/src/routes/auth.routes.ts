@@ -12,12 +12,15 @@ import {
 } from "../middlewares/auth.middleware";
 
 import {
+  csrfProtection,
+} from "../middlewares/csrf.middleware";
+
+import {
   validateBody,
 } from "../middlewares/validateBody";
 
 import {
   loginSchema,
-  refreshSchema,
   registerSchema,
 } from "../schemas/auth.schema";
 
@@ -28,26 +31,31 @@ import {
 
 const router = Router();
 
+// Register
 router.route("/register").post(
   authLimiter,
   validateBody(registerSchema),
   register
 );
 
+// Login
 router.route("/login").post(
+  csrfProtection,
   authLimiter,
   validateBody(loginSchema),
   login
 );
 
+// Refresh access token
 router.route("/refresh-token").post(
+  csrfProtection,
   refreshLimiter,
-  validateBody(refreshSchema),
   refreshAccessToken
 );
 
+// Logout
 router.route("/logout").post(
-  authMiddleware,
+  csrfProtection,
   logout
 );
 
