@@ -4,6 +4,7 @@ import "./globals.css";
 import Navbar from "@/components/Navbar";
 import { Toaster } from "react-hot-toast";
 import Footer from "@/components/Footer";
+import AuthInitializer from "@/components/auth/AuthInitializer";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
 
   description:
     "Modern e-commerce platform built with Next.js, Prisma, Redis, and Stripe.",
-  
+
   keywords: [
     "ecommerce",
     "online shopping",
@@ -78,20 +79,22 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <Navbar />
+        <AuthInitializer>
+          <Navbar />
 
-        <Toaster
-          position="top-right"
-          toastOptions={{
-            duration: 3000,
-          }}
-        />
-        
-        <main className="flex-1">
-          {children}
-        </main>
+          <Toaster
+            position="top-right"
+            toastOptions={{
+              duration: 3000,
+            }}
+          />
 
-        <Footer/>
+          <main className="flex-1">
+            {children}
+          </main>
+
+          <Footer />
+        </AuthInitializer>
       </body>
 
     </html>
